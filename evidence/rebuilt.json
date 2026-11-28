@@ -1,0 +1,52 @@
+{
+  "time": "2026-11-28T18:37:13.272305+08:00",
+  "containers": {
+    "agent": "healthy",
+    "gateway": "healthy",
+    "grafana": "healthy",
+    "prometheus": "healthy"
+  },
+  "endpoints": {
+    "gateway": {
+      "status": 200,
+      "body": "\"I'm alive!\""
+    },
+    "agent": {
+      "status": 200,
+      "body": "{\"status\":\"ok\"}"
+    },
+    "prometheus": {
+      "status": 200,
+      "body": "Prometheus Server is Healthy."
+    },
+    "grafana": {
+      "status": 200,
+      "body": "{\n  \"database\": \"ok\",\n  \"version\": \"12.3.0\",\n  \"commit\": \"20051fb1fc604fc54aae76356da1c14612af41d0\"\n}"
+    }
+  },
+  "direct_answer": "幂等是指同一个操作执行一次与重复执行多次所产生的最终结果相同。",
+  "targets": {
+    "agent": "up",
+    "gateway": "up",
+    "prometheus": "up"
+  },
+  "before": [
+    1.0,
+    null
+  ],
+  "run": {
+    "run_id": "20834711-7f04-4d93-be62-05f9d9a7abf0",
+    "status": "completed",
+    "output": "幂等是指同一个操作执行一次与执行多次所产生的效果相同。"
+  },
+  "after": [
+    2.0,
+    1.0
+  ],
+  "panels": {
+    "网关请求数": 2.0,
+    "网关 Token 用量": 207.0,
+    "Agent 运行数": 1.0,
+    "Agent 平均耗时": 1193.3004320000036
+  }
+}

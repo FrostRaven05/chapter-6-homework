@@ -1,0 +1,6 @@
+apiVersion: 1
+providers:
+  - name: chapter6
+    type: file
+    options:
+      path: /etc/course-dashboards

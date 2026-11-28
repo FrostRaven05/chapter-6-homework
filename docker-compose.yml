@@ -1,0 +1,64 @@
+name: chapter6-pi
+x-health: &health
+  interval: 10s
+  timeout: 5s
+  retries: 10
+  start_period: 20s
+services:
+  gateway:
+    image: ghcr.io/berriai/litellm:main-stable@sha256:ce00096d012719d58c52cecfa373f7c6256dd1b0ff08f6fa607e10e9628f1f46
+    command: ["--config", "/app/course.yaml", "--port", "4000"]
+    environment:
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:?required}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?required}
+    volumes: ["./gateway.yaml:/app/course.yaml:ro"]
+    ports: ["127.0.0.1:${GATEWAY_PORT:-4000}:4000"]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4000/health/liveliness',timeout=4)"]
+  agent:
+    build: ./agent
+    environment:
+      GATEWAY_BASE_URL: http://gateway:4000
+      GATEWAY_API_KEY: ${LITELLM_MASTER_KEY:?required}
+    depends_on:
+      gateway: {condition: service_healthy}
+    ports: ["127.0.0.1:${AGENT_PORT:-8080}:8080"]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    depends_on:
+      agent: {condition: service_healthy}
+    secrets: [gateway_token]
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prom-data:/prometheus
+    ports: ["127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:9090/-/healthy"]
+  grafana:
+    image: grafana/grafana:12.3.0
+    depends_on:
+      prometheus: {condition: service_healthy}
+    environment:
+      GF_SERVER_HTTP_ADDR: 0.0.0.0
+      GF_SERVER_HTTP_PORT: "8765"
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?required}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/course-dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports: ["127.0.0.1:${GRAFANA_PORT:-8765}:8765"]
+    healthcheck:
+      <<: *health
+      start_period: 45s
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8765/api/health"]
+secrets:
+  gateway_token:
+    environment: LITELLM_MASTER_KEY
+volumes:
+  prom-data:
+  grafana-data:
